@@ -151,6 +151,43 @@ The agent team advises on the facts it receives. Static validation and the built
 | `tests/test_agents.py`, `tests/test_knowledge.py`, `tests/test_upgrade_api.py`, `tests/test_studio.py` | Unit and API integration coverage, including event resume and rejection. |
 | `examples/benchmark.py`, `evaluation/`, `requirements.txt` | Evaluation runner, measured reports, and Qdrant dependency. |
 
+## Project structure
+
+```text
+InfraOps/
+├── README.md
+├── RUN_README.md
+├── requirements.txt
+├── azure-pipelines.yml                # Terraform validation pipeline
+├── azure-allocation-pipeline.yml      # Approval-gated allocation validation
+├── infraops/                         # CLI, FastAPI backend, and agent workflows
+│   ├── __main__.py
+│   ├── api.py
+│   ├── agents.py
+│   ├── chat.py
+│   ├── workflow.py
+│   ├── knowledge.py
+│   ├── studio.py
+│   ├── trace_export.py
+│   ├── devops_repositories.py
+│   └── web/                         # Command Centre, Agent Studio, and Evaluation Lab
+│       ├── index.html
+│       ├── chat.js
+│       ├── dashboard.js
+│       └── studio.js
+├── examples/
+│   ├── mock-run.json                 # Sample Terraform workflow request
+│   ├── compute/
+│   │   ├── main.tf
+│   │   └── modules/allocation/main.tf
+│   └── benchmark.py
+├── pipeline/
+│   └── compile_allocation.py
+├── evaluation/                       # Scripted benchmark reports and results
+│   └── live/                         # Local Ollama benchmark reports and results
+└── tests/                            # Automated tests
+```
+
 ## What we built
 
 | Feature | What you can do |
@@ -167,6 +204,8 @@ The agent team advises on the facts it receives. Static validation and the built
 **Qwen3.5 4B (`qwen3.5:4b`)** is the default model, served locally by Ollama. It extracts the intended action and fields such as project, repo, branch, or workload requirements. LangGraph routes the request, and application code validates it, calls Azure DevOps, and enforces the human confirmation step. The CLI workflow can also use the model to recommend a SKU from eligible catalog entries. By default, VM sizing in chat uses catalog rules. Set `INFRA_OLLAMA_MODEL` to use another installed model with structured-output support.
 
 ## Quick start
+
+For the commands to start InfraOps and run an Azure pipeline, see [Run InfraOps](RUN_README.md).
 
 Use Python 3.11 and run these commands from the workspace root in PowerShell.
 
