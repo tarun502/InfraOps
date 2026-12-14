@@ -1,0 +1,70 @@
+trigger: none
+pr: none
+
+parameters:
+  - name: allocationBase64
+    type: string
+    default: 'unapproved'
+  - name: allocationSha256
+    type: string
+    default: 'unapproved'
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+  - stage: Approval
+    displayName: Human approval
+    jobs:
+      - job: ReviewAllocation
+        displayName: Review allocation before build
+        pool: server
+        timeoutInMinutes: 1441
+        steps:
+          - task: ManualValidation@1
+            displayName: Approve or reject the allocation build
+            timeoutInMinutes: 1440
+            inputs:
+              notifyUsers: ''
+              allowApproversToApproveTheirOwnRuns: true
+              onTimeout: reject
+              instructions: |
+                Compare this run with the exact allocation JSON reviewed in InfraOps.
+                Approved allocation SHA-256: ${{ parameters.allocationSha256 }}
+                Resume only if the fingerprint and pipeline target match the review. Reject otherwise.
+  - stage: Build
+    displayName: Build approved allocation
+    dependsOn: Approval
+    condition: and(succeeded(), eq(dependencies.Approval.result, 'Succeeded'))
+    jobs:
+      - job: Validate
+        steps:
+          - checkout: self
+            persistCredentials: false
+          - bash: python3 pipeline/compile_allocation.py
+            displayName: Verify and compile approved allocation
+            env:
+              ALLOCATION_BASE64: ${{ parameters.allocationBase64 }}
+              ALLOCATION_SHA256: ${{ parameters.allocationSha256 }}
+              OUTPUT_DIR: $(Build.ArtifactStagingDirectory)/allocation
+          - bash: |
+              set -euo pipefail
+              install_dir="$(mktemp -d)"
+              cd "$install_dir"
+              release='https://releases.hashicorp.com/terraform/1.13.5'
+              archive='terraform_1.13.5_linux_amd64.zip'
+              curl -fsSL --max-time 120 -O "$release/$archive"
+              curl -fsSL --max-time 120 -O "$release/terraform_1.13.5_SHA256SUMS"
+              awk -v file="$archive" '$2 == file {print}' terraform_1.13.5_SHA256SUMS | sha256sum --check --strict
+              unzip -q "$archive" terraform
+              export TF_DATA_DIR="$(mktemp -d)"
+              ./terraform -chdir="$OUTPUT_DIR/terraform" init -backend=false -input=false -lockfile=readonly -no-color
+              ./terraform -chdir="$OUTPUT_DIR/terraform" validate -json -no-color > "$OUTPUT_DIR/terraform-validation.json"
+            displayName: Validate compiled Terraform
+            env:
+              OUTPUT_DIR: $(Build.ArtifactStagingDirectory)/allocation
+              TF_IN_AUTOMATION: '1'
+              CHECKPOINT_DISABLE: '1'
+          - publish: $(Build.ArtifactStagingDirectory)/allocation
+            artifact: approved-allocation
+            displayName: Publish approved allocation and build artifacts

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080F1E">
+  <title>InfraOps · Command Centre</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/studio.css">
+  <script src="/assets/dashboard.js" defer></script>
+  <script src="/assets/agents.js" defer></script>
+  <script src="/assets/chat.js" defer></script>
+  <script src="/assets/studio.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="wordmark" href="#command"><span class="mark" aria-hidden="true"></span>InfraOps</a>
+    <nav class="workspace-nav" aria-label="Workspace navigation">
+      <a href="#command" aria-current="page">Command Centre</a><a href="#studio">Agent Studio</a>
+      <a href="#knowledge">Knowledge Base</a><a href="#activity-page">Activity</a><a href="#evaluation">Evaluation Lab</a>
+    </nav>
+    <button type="button" id="demo-mode" class="secondary">Demo Mode</button>
+  </header>
+  <main>
+    <section id="command" class="workspace-page" data-page>
+    <div class="heading">
+      <div><h1>Infrastructure command centre</h1><p>Plan Terraform, review proposed resources, and monitor Azure DevOps from one workspace.</p></div>
+      <div class="heading-actions"><a class="button-link" id="projects-jump" href="#workspace-monitor" hidden>Projects &amp; repos</a><button class="secondary" id="projects-open" type="button">Connect Azure DevOps</button></div>
+    </div>
+    <div class="command-grid">
+    <section class="panel chat" aria-label="Infrastructure chat">
+      <form id="chat-form" class="chat-form">
+        <label for="chat-input">Describe a task</label>
+        <div class="composer"><textarea id="chat-input" rows="2" maxlength="4000" required placeholder="Plan two web servers with 2 vCPUs and 8 GiB each"></textarea><button type="submit" class="primary">Send</button></div>
+      </form>
+      <div class="chat-examples" aria-label="Quick actions">
+        <button type="button" class="secondary" data-prompt="Plan infrastructure for ">Plan infrastructure</button>
+        <button type="button" class="secondary" data-prompt="Plan a lower-cost allocation for ">Optimise costs</button>
+        <button type="button" class="secondary" data-prompt="Search the local knowledge base for Terraform modules for ">Analyse Terraform</button>
+        <button type="button" class="secondary" data-prompt="Search the local knowledge base for security guidance about ">Review security</button>
+        <button type="button" class="secondary" data-prompt="Prepare a CI run for the repository ">Prepare CI/CD</button>
+        <button type="button" class="secondary" data-prompt="Diagnose the failed pipeline in project ">Diagnose a failure</button>
+      </div>
+      <p id="chat-progress" class="notice chat-progress" role="status"></p>
+      <div id="chat-log" class="chat-log" role="log" aria-label="Conversation" aria-live="polite">
+        <article class="message agent"><strong>InfraOps</strong><p>Describe your workloads or run the demo. I’ll show the proposed resources for review before you approve an Azure DevOps build.</p></article>
+      </div>
+    </section>
+    <aside class="panel workspace-health">
+      <div class="panel-heading"><div><h2>System status</h2><p id="system-check">Checking local services…</p></div></div>
+      <dl id="system-status"></dl>
+      <a href="#studio" class="button-link">Open Agent Studio</a>
+    </aside>
+    </div>
+    <section id="approval-review" class="panel approval-review" aria-label="Human approval" hidden></section>
+    <section class="panel" id="agent-workflow" aria-labelledby="agent-workflow-heading" hidden>
+      <div class="panel-heading"><div><h2 id="agent-workflow-heading">Multi-agent workflow</h2><p id="agent-workflow-context">Start a workflow to see agent decisions.</p></div></div>
+      <div id="agent-workflow-results" class="detail"></div>
+    </section>
+    </section>
+    <section id="studio" class="workspace-page" data-page hidden>
+      <div class="heading studio-heading"><div><h1>Agent Studio</h1><p id="studio-context" role="status">Select a recorded workflow or start the mock demo.</p></div>
+        <div class="heading-actions"><button class="primary" type="button" id="studio-start">Start mock workflow</button><button class="secondary" type="button" id="studio-full">Full screen</button><button class="secondary" type="button" id="demo-exit" hidden>Exit presentation</button></div>
+      </div>
+      <section class="panel studio-panel" aria-label="Workflow canvas">
+        <div class="studio-toolbar">
+          <label>Workflow<select id="studio-run"><option value="">Choose a workflow</option></select></label>
+          <div class="control-group" aria-label="Canvas controls">
+            <button class="secondary" type="button" data-zoom="-1" aria-label="Zoom out">−</button><button class="secondary" type="button" id="studio-fit">Fit</button><button class="secondary" type="button" data-zoom="1" aria-label="Zoom in">+</button>
+          </div>
+          <div class="control-group" aria-label="Playback controls">
+            <button class="secondary" type="button" id="studio-pause">Pause view</button><button class="secondary" type="button" id="studio-step">Step</button><button class="secondary" type="button" id="studio-replay">Replay</button><button class="secondary" type="button" id="studio-results">View results</button>
+          </div>
+        </div>
+        <div class="studio-workspace">
+          <div id="studio-canvas" class="studio-canvas" tabindex="0" aria-label="Pan the workflow canvas">
+            <div id="studio-extent"><div id="studio-plane"></div></div>
+          </div>
+          <aside id="studio-inspector" class="studio-inspector" aria-label="Agent inspection" hidden></aside>
+        </div>
+        <div class="studio-footer"><span id="studio-mode">No workflow selected</span><span id="studio-position"></span></div>
+      </section>
+      <section class="panel studio-timeline">
+        <div class="panel-heading"><div><h2>Collaboration timeline</h2><p id="studio-timeline-label">Recorded handoffs, decisions and tool calls.</p></div></div>
+        <ol id="studio-events"><li class="empty">Waiting for workflow events.</li></ol>
+      </section>
+    </section>
+    <section id="knowledge" class="workspace-page" data-page hidden>
+      <div class="heading"><div><h1>Knowledge Base</h1><p>Inspect indexed Terraform modules, reference documents, and policies.</p></div></div>
+      <p class="empty" id="knowledge-disabled" hidden>Enable INFRA_RAG_ENABLED to index and search local files.</p>
+    <section class="panel" id="knowledge-panel" aria-labelledby="knowledge-heading" hidden>
+      <div class="panel-heading">
+        <div><h2 id="knowledge-heading">Knowledge base</h2><p id="knowledge-status" role="status"></p></div>
+        <button class="secondary" id="knowledge-index" type="button">Re-index workspace</button>
+      </div>
+      <div class="detail">
+        <form id="knowledge-search" class="composer">
+          <input name="query" aria-label="Search knowledge base" placeholder="Search modules, policies, or errors" required maxlength="1000">
+          <button class="secondary" type="submit">Search</button>
+        </form>
+        <div id="knowledge-results" aria-live="polite"></div>
+        <div id="knowledge-docs"></div>
+        <details>
+          <summary>Save a reviewed solution</summary>
+          <form id="knowledge-solution" class="knowledge-solution">
+            <label>Title<input name="title" required maxlength="150"></label>
+            <label>Reviewed solution<textarea name="text" required rows="4" maxlength="6000"></textarea></label>
+            <label class="review-check"><input name="reviewed" type="checkbox" required> I reviewed this text and removed sensitive details.</label>
+            <button class="secondary" type="submit">Save solution</button>
+          </form>
+        </details>
+      </div>
+    </section>
+    </section>
+    <section id="activity-page" class="workspace-page" data-page hidden>
+      <div class="heading"><div><h1>Workflow activity</h1><p>Inspect workflow results, repositories, and pipeline status.</p></div></div>
+    <div class="metrics" id="workflow-metrics" aria-label="Recent workflow summary">
+      <div class="metric"><span>Recent workflows</span><strong id="total">0</strong></div>
+      <div class="metric"><span>In progress</span><strong id="active">0</strong></div>
+      <div class="metric"><span>Succeeded</span><strong id="succeeded">0</strong></div>
+      <div class="metric"><span>Failed or interrupted</span><strong id="failed">0</strong></div>
+    </div>
+    <div class="panels" id="workspace-monitor">
+      <section class="panel" aria-label="Pipeline activity">
+        <div class="panel-heading">
+          <div><h2 id="activity-heading">Activity</h2><p id="source-description">Recent runs in this workspace</p></div>
+          <button class="secondary" id="refresh" type="button">Refresh</button>
+        </div>
+        <div class="tabs" aria-label="Activity source">
+          <button type="button" data-source="local" aria-pressed="true">Workflows</button>
+          <button type="button" data-source="devops" aria-pressed="false">Azure DevOps</button>
+        </div>
+        <div id="activity" class="activity" aria-busy="true"></div>
+      </section>
+      <section class="panel" aria-label="Selected run">
+        <div class="panel-heading"><div><h2 id="detail-heading">Run details</h2><p id="selection">Select a run to inspect its stages</p></div></div>
+        <div id="detail" class="detail"><p class="empty">No run selected.</p></div>
+      </section>
+    </div>
+    <p id="notice" class="notice" role="status"></p>
+    </section>
+    <section id="evaluation" class="workspace-page" data-page hidden>
+      <div class="heading"><div><h1>Evaluation Lab</h1><p>Compare recorded benchmarks across the three InfraOps architectures.</p></div>
+        <label>Benchmark dataset<select id="evaluation-dataset"><option value="scripted">Scripted benchmark</option><option value="live">Local Ollama benchmark</option></select></label>
+      </div>
+      <div id="evaluation-results" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <dialog id="projects-dialog" class="projects-dialog">
+    <div class="dialog-head"><h2>Azure DevOps connection</h2><button class="secondary" id="projects-close" type="button">Close</button></div>
+    <form id="projects-access">
+      <div class="form-grid">
+        <label>Organization slug<input name="organization" placeholder="my-organization" required maxlength="50" pattern="[A-Za-z0-9][A-Za-z0-9\-]{0,49}"></label>
+        <label>Personal access token<input name="pat" type="password" autocomplete="off" required maxlength="512"></label>
+      </div>
+      <div class="detail-actions"><button class="secondary" type="submit">Connect and list projects</button><button class="secondary" id="projects-clear" type="button">Disconnect</button></div>
+    </form>
+    <p id="projects-notice" class="notice" role="status"></p>
+  </dialog>
+</body>
+</html>

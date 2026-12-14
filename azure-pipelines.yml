@@ -1,0 +1,64 @@
+trigger: none
+pr: none
+
+parameters:
+  - name: modulePath
+    type: string
+    default: examples/compute
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  terraformVersion: '1.13.5'
+
+stages:
+  - stage: Validate
+    displayName: Validate Terraform
+    jobs:
+      - job: Terraform
+        steps:
+          - checkout: self
+            persistCredentials: false
+          - bash: |
+              set -euo pipefail
+              install_dir="$(mktemp -d)"
+              cd "$install_dir"
+              archive="terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
+              release="https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}"
+              curl --fail --silent --show-error --location --max-time 120 --remote-name "$release/$archive"
+              curl --fail --silent --show-error --location --max-time 120 --remote-name "$release/terraform_${TERRAFORM_VERSION}_SHA256SUMS"
+              awk -v file="$archive" '$2 == file {print}' "terraform_${TERRAFORM_VERSION}_SHA256SUMS" | sha256sum --check --strict
+              unzip -q "$archive" terraform
+              echo "##vso[task.prependpath]$install_dir"
+            displayName: Install Terraform and verify checksum
+            env:
+              TERRAFORM_VERSION: $(terraformVersion)
+          - bash: |
+              set -euo pipefail
+              root="$(realpath -- "$BUILD_SOURCESDIRECTORY")"
+              module="$(realpath -- "$root/$MODULE_PATH")"
+              case "$module" in
+                "$root"|"$root"/*) ;;
+                *) echo 'Terraform module path must stay inside the checkout.' >&2; exit 1 ;;
+              esac
+              export TF_DATA_DIR="$(mktemp -d)"
+              report="$BUILD_ARTIFACTSTAGINGDIRECTORY/terraform-validation.json"
+              if ! terraform -chdir="$module" init -backend=false -input=false -lockfile=readonly -no-color; then
+                printf '%s\n' '{"valid":false,"error":"Terraform init failed. See the job log."}' > "$report"
+                exit 1
+              fi
+              terraform -chdir="$module" validate -json -no-color > "$report" || {
+                cat "$report"
+                exit 1
+              }
+            displayName: Initialize and validate module
+            env:
+              MODULE_PATH: ${{ parameters.modulePath }}
+              TF_IN_AUTOMATION: '1'
+              TF_INPUT: '0'
+              CHECKPOINT_DISABLE: '1'
+          - publish: $(Build.ArtifactStagingDirectory)/terraform-validation.json
+            artifact: terraform-validation
+            displayName: Publish Terraform validation report
+            condition: and(succeededOrFailed(), ne(variables['Agent.JobStatus'], 'Canceled'))

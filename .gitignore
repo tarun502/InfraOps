@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.env
+.state/
+.tools/
+.terraform/
+*.tfstate*
+*.tfplan
+/demo/
+/*.docx
+/=

@@ -1,0 +1,12 @@
+{
+  "module": "examples/compute",
+  "mode": "mock",
+  "advisor": "rules",
+  "validation": "static",
+  "region": "uksouth",
+  "budget_usd": "400.00",
+  "workloads": [
+    {"name": "api", "vcpus": 4, "memory_gib": 8, "quantity": 1},
+    {"name": "worker", "vcpus": 2, "memory_gib": 4, "quantity": 2}
+  ]
+}
