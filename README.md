@@ -283,6 +283,12 @@ flowchart LR
 4. **Validate.** Static validation checks HCL/JSON parsing, local module input wiring, and output declarations. Terraform CLI validation also runs `terraform init -backend=false -input=false -lockfile=readonly` and `terraform validate -json`. The CLI uses temporary Terraform data and reports diagnostic summaries. See [Terraform validate](https://developer.hashicorp.com/terraform/cli/commands/validate).
 5. **Monitor.** Record each stage and its outcome in SQLite. Mock runs finish with a simulated pipeline readiness result driven by the actual allocation and validation stages. The Azure DevOps tab lists recent real builds and retrieves stage, job, and task records. Linked Azure builds also appear in their workflow's details.
 
+### Interpreting sizing results
+
+Requested vCPU and memory are minimums per VM. For example, a request for two VMs with at least 1 vCPU and 2 GiB each can be met by two `Standard_B2s` VMs with 2 vCPUs and 4 GiB each. The allocation view shows the requested size, selected size, and VM count separately. Capacity above the minimum, passed validation checks, and mock price estimates appear in **Findings**.
+
+The mock budget applies to the entire allocation. At the catalog rate of $36.50 per VM per month, two `Standard_B2s` VMs total $73 per month. A $50 cap rules out that pair even though it meets the sizing requirements. **No allocation satisfies the monthly USD budget** means the cheapest eligible combination also exceeds the cap. Adjust the budget or revisit the workload requirements, then run a new plan.
+
 ## Configuration
 
 Set environment variables in the shell that launches InfraOps. PowerShell uses `$env:NAME = 'value'`. Bash uses `export NAME='value'`. Store secrets in your shell or secret manager. The project does not read a `.env` file.
