@@ -69,7 +69,8 @@ class RepositoryTests(TestCase):
                                                     'result': 'failed', 'errorCount': 1, 'log': {'id': 7}}]},
             'build/builds/21/logs': {'value': [{'id': 7, 'lineCount': 300}]},
             f'git/repositories/{REPO}/refs': {'value': [{'name': 'refs/heads/main', 'objectId': COMMIT}]},
-            'pipelines/5/runs': {'finalYaml': self.preview} if body and body['previewRun'] else {'id': 22, 'state': 'inProgress'},
+            'pipelines/5/preview': {'finalYaml': self.preview},
+            'pipelines/5/runs': {'id': 22, 'state': 'inProgress'},
         }
         return httpx.Response(200, json=replies[path])
 
@@ -94,14 +95,15 @@ class RepositoryTests(TestCase):
         response = self.chat(Intent(action='deploy_repo', project='student', repository='web', pipeline='Web Release')).json()
         self.assertIn('Environments: staging', response['reply'])
         self.assertIn(COMMIT, response['reply'])
-        self.assertTrue(all(body['previewRun'] for path, body, _ in self.calls if path == 'pipelines/5/runs'))
+        self.assertFalse(any(path == 'pipelines/5/runs' for path, _, _ in self.calls))
         token = {**ACCESS, 'token': response['confirmation']}
         confirmed = self.client.post('/api/chat/confirm', json=token).json()
         self.assertEqual(confirmed['build_id'], 22)
         self.assertTrue(confirmed['watch_build'])
-        requests = [(body, params) for path, body, params in self.calls if path == 'pipelines/5/runs' and not body['previewRun']]
+        requests = [(body, params) for path, body, params in self.calls if path == 'pipelines/5/runs']
         self.assertEqual(len(requests), 1)
         payload, params = requests[0]
+        self.assertFalse(payload['previewRun'])
         self.assertEqual(payload['resources']['repositories']['self'], {'refName': 'refs/heads/main', 'version': COMMIT})
         self.assertEqual(params['pipelineVersion'], '3')
         self.assertEqual(self.client.post('/api/chat/confirm', json=token).status_code, 400)
@@ -116,7 +118,7 @@ class RepositoryTests(TestCase):
         self.preview = valid.replace('staging', 'production')
         response = self.client.post('/api/chat/confirm', json={**ACCESS, 'token': proposal['confirmation']})
         self.assertIn('changed since review', response.json()['detail'])
-        self.assertTrue(all(body['previewRun'] for path, body, _ in self.calls if path == 'pipelines/5/runs'))
+        self.assertFalse(any(path == 'pipelines/5/runs' for path, _, _ in self.calls))
 
     def test_requested_environment_must_match_pipeline(self):
         result = self.chat(Intent(action='deploy_repo', repository='web', pipeline_id=5, environment='production')).json()
@@ -129,7 +131,13 @@ class RepositoryTests(TestCase):
         proposal = self.chat(Intent(action='run_repo_ci', project='student', repository='web')).json()
         self.assertIn('manual validation', proposal['reply'])
         self.assertEqual(proposal['confirmation_label'], 'Approve and queue CI')
-        self.assertTrue(all(body['previewRun'] for path, body, _ in self.calls if path == 'pipelines/5/runs'))
+        previews = [(body, params) for path, body, params in self.calls if path == 'pipelines/5/preview']
+        self.assertEqual(len(previews), 1)
+        payload, params = previews[0]
+        self.assertTrue(payload['previewRun'])
+        self.assertEqual(payload['resources']['repositories']['self'], {'refName': 'refs/heads/main', 'version': COMMIT})
+        self.assertEqual(params['pipelineVersion'], '3')
+        self.assertFalse(any(path == 'pipelines/5/runs' for path, _, _ in self.calls))
         approved = self.client.post('/api/chat/confirm', json={**ACCESS, 'token': proposal['confirmation']}).json()
         self.assertEqual(approved['build_id'], 22)
         self.assertTrue(approved['show_run_logs'])

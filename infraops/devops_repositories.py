@@ -128,7 +128,8 @@ class Repositories:
 
     def _pipeline_run(self, target, *, preview):
         devops = self.projects.builds(target['repository']['project_id'])
-        return devops.request(f"pipelines/{target['pipeline_id']}/runs", 'POST',
+        endpoint = 'preview' if preview else 'runs'
+        return devops.request(f"pipelines/{target['pipeline_id']}/{endpoint}", 'POST',
                               params={'pipelineVersion': target['version']}, json={
             'previewRun': preview,
             'resources': {'repositories': {'self': {'refName': target['branch'], 'version': target['commit']}}}})
